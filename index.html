@@ -82,10 +82,13 @@ article .inline,.end .credit a{display:inline;font-size:inherit;font-weight:inhe
 @media(max-width:860px){.panel{grid-template-columns:1fr;gap:28px}.hero figcaption p{min-height:auto}.bar{font-size:12px}}
 @media(max-width:490px){.panel{padding:21px 14px}.legend{gap:7px;font-size:12px}.choose button{font-size:13px}#bars{gap:2px}.bar{font-size:11px}.bar i{border-radius:3px 3px 0 0}.label{letter-spacing:0;font-size:11px}}
 @media(max-width:350px){.bar{font-size:10px}.legend b{margin:0}}
+.project-links{display:flex;align-items:center;gap:20px;white-space:nowrap}
+.project-links a{display:inline-flex;align-items:center;min-height:40px}
+@media(max-width:490px){header .brand span{display:none}.project-links{gap:14px;font-size:14px}}
 </style>
 </head>
 <body>
-<header><a class="brand" href="https://fantuz.github.io/"><b>← fantuz</b> <span>/ &nbsp; Browser Studio</span></a><a href="https://github.com/fantuz/rdrand">GitHub ↗</a></header>
+<header><a class="brand" href="https://fantuz.github.io/"><b>← fantuz</b> <span>/ &nbsp; Browser Studio</span></a><nav class="project-links" aria-label="Project links"><a href="https://github.com/fantuz/rdrand">GitHub ↗</a><a href="https://github.com/fantuz" rel="me" aria-label="Follow me on GitHub">Follow me ↗</a></nav></header>
 <main>
 <section class="hero">
 <div><div class="tag">Processor guide · Go + assembly</div>
