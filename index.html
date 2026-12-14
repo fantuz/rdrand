@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RDRAND · fantuz</title>
+<meta name="description" content="Compare the RDRAND processor instruction with Web Crypto. Explore register width, the carry flag and modulo bias using local browser samples.">
+<style>
+*{box-sizing:border-box}
+:root{--paper:#f8f7f1;--ink:#1c1c1b;--sub:#50514d;--line:#cbc9c1;--mono:Consolas,"Liberation Mono",monospace;color-scheme:light}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 "Helvetica Neue",Arial,sans-serif}
+header,main,footer{width:min(90%,1240px);margin:auto}
+header,footer,.brand,.row,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{min-height:81px;border-bottom:1px solid;font-size:15px;font-weight:bold;letter-spacing:-.4px}
+.brand b{font-size:25px;letter-spacing:-1.5px}
+.brand span{font-weight:400;color:var(--sub)}
+a{color:inherit;text-decoration:none}a:hover{text-decoration:underline;text-underline-offset:4px}
+:focus-visible{outline:3px solid #396bd8;outline-offset:4px}
+.hero{display:grid;grid-template-columns:1fr 1.1fr;align-items:center;gap:5%;padding:clamp(42px,5vw,80px) 0}
+.hero svg{display:block;border-radius:12px;width:100%;height:auto}
+.tag,small,.label,.metric{font:600 12px/1.5 var(--mono);letter-spacing:.065em;text-transform:uppercase}
+.tag:before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--accent);margin-right:9px}
+h1,h2,h3,p,figure{margin:0}
+h1{font-size:clamp(66px,7.3vw,102px);letter-spacing:-.077em;line-height:.92;margin:22px 0 24px}
+h1 span{color:var(--accent)}
+p{font-size:17px;line-height:1.55;color:var(--sub);max-width:65ch}
+.hero p{max-width:45ch;font-size:clamp(17px,1.55vw,21px);line-height:1.42;letter-spacing:-.4px}
+.actions{justify-content:flex-start;margin-top:24px;gap:10px}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;background:var(--ink);color:var(--paper);border:1px solid transparent;padding:13px 19px;border-radius:32px;font:600 15px/1.25 Arial,sans-serif;cursor:pointer;min-height:46px}
+.outline{background:transparent;color:inherit;border-color:var(--line)}
+button:hover,.btn:hover{background:var(--accent);color:var(--ink);text-decoration:none;border-color:transparent}
+button:disabled{opacity:.55;cursor:default}
+.lab,.journal,.end{border-top:1px solid var(--ink);padding:45px 0}
+.intro,.journal,.end{display:grid;grid-template-columns:30% 1fr;gap:8%;align-items:start}
+h2{font-size:clamp(34px,3.4vw,48px);letter-spacing:-.056em;line-height:1.02}
+.intro{margin-bottom:28px}
+article+article{border-top:1px solid var(--line);margin-top:32px;padding-top:32px}
+small{display:inline-block;padding:4px 9px;background:var(--tint);border-radius:4px}
+h3{font-size:clamp(24px,2.25vw,32px);letter-spacing:-.046em;line-height:1.12;margin:15px 0 10px}
+article a,.end p a{font-size:15px;display:inline-block;font-weight:600;margin:14px 16px 0 0;letter-spacing:-.2px}
+p a{text-decoration:underline;text-underline-offset:3px}
+.note{font-size:14px;line-height:1.5}
+code{font: .92em var(--mono);color:inherit;overflow-wrap:anywhere}
+footer{border-top:1px solid var(--line);padding:25px 0 45px;color:var(--sub);font-size:14px}
+@media(max-width:860px){
+.hero,.intro,.journal,.end{grid-template-columns:1fr;gap:24px}
+.hero p{max-width:55ch}h1{font-size:clamp(55px,14vw,94px)}
+.journal,.lab,.end{padding:32px 0}.intro{gap:14px;margin-bottom:22px}
+header{min-height:65px;font-size:14px}.brand{gap:7px}.brand b{font-size:21px}.hero{padding:36px 0}p{font-size:16px}.actions{margin-top:19px}
+}
+@media(max-width:390px){.brand span{font-size:12px}header{gap:6px;font-size:13px}.tag{letter-spacing:0}button,.btn{font-size:14px;padding:12px 15px}}
+:root{--accent:#7665dc;--tint:#cbc4ff}
+.hero{padding:clamp(34px,4.5vw,68px) 0}
+.hero .note,.panel+.note{font-size:14px;margin-top:19px;line-height:1.55;letter-spacing:0}
+.hero figcaption p{margin-top:8px;max-width:none;min-height:3.1em}
+button:hover,.btn:hover{background:var(--tint)}
+.choose{display:flex;gap:4px;background:#e8e7df;border-radius:24px;padding:4px;margin-top:13px}
+.choose button{min-width:0;flex:1;background:transparent;color:inherit;padding:10px 4px;font-size:14px;min-height:39px}
+.choose button:hover{background:#dad8f8}
+.choose [aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.legend{font:13px var(--mono);letter-spacing:-.4px;justify-content:flex-start;gap:14px;margin-top:13px}
+.legend b{margin-left:auto}.legend i{display:inline-block;width:11px;height:11px;border:1px solid #343431;border-radius:3px;background:#d7fd75;vertical-align:-1px}
+.legend span:nth-child(2) i{background:#48475c}.legend span:nth-child(3) i{background:#171823;border:2px solid #9790b5}
+article .inline,.end .credit a{display:inline;font-size:inherit;font-weight:inherit;margin:0}
+.flags{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.flags div{flex:1 1 185px;background:#eae9e1;padding:15px 18px;border-radius:9px}
+.flags div:first-child{background:#deefb5}
+.flags strong{display:block;letter-spacing:-.6px;margin-top:6px}
+.panel{background:#20212a;color:#fcfaf0;border-radius:13px;display:grid;grid-template-columns:33% 1fr;gap:6%;padding:clamp(24px,3.5vw,48px)}
+.panel input{width:100%;height:36px;margin:10px 0;accent-color:#d7fd75;cursor:pointer}
+.panel label,.panel b{font-weight:600;font-size:18px;letter-spacing:-.5px}
+.panel output{font:600 20px var(--mono);color:#d7fd75}
+.panel .choose{background:#3e3f4c;margin:0 0 17px}
+.panel .choose button:hover{background:#585969}.panel .choose [aria-pressed=true]{background:#d7fd75;color:#18191c}
+.panel :focus-visible{outline-color:#b2aaff}
+.panel p{color:#e1e0e7;font-size:16px}
+#bars{display:flex;gap:clamp(3px,.6vw,11px);margin-top:20px;height:186px}
+.bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;text-align:center;font:600 13px var(--mono);color:#fff}
+.bar i{display:block;background:#aaa2ff;border-radius:5px 5px 0 0;margin:6px 0 8px}
+.bar.extra i{background:#d7fd75}.bar span{color:#d5d6e4;font-weight:400}
+.credit{margin-top:20px}
+@media(max-width:860px){.panel{grid-template-columns:1fr;gap:28px}.hero figcaption p{min-height:auto}.bar{font-size:12px}}
+@media(max-width:490px){.panel{padding:21px 14px}.legend{gap:7px;font-size:12px}.choose button{font-size:13px}#bars{gap:2px}.bar{font-size:11px}.bar i{border-radius:3px 3px 0 0}.label{letter-spacing:0;font-size:11px}}
+@media(max-width:350px){.bar{font-size:10px}.legend b{margin:0}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="https://fantuz.github.io/"><b>← fantuz</b> <span>/ &nbsp; Browser Studio</span></a><a href="https://github.com/fantuz/rdrand">GitHub ↗</a></header>
+<main>
+<section class="hero">
+<div><div class="tag">Processor guide · Go + assembly</div>
+<h1>RDRAND<span>.</span></h1>
+<p>How many random bits can one CPU instruction deliver? Inspect the first eight bytes of a Web Crypto sample and see how register width affects the result.</p>
+<div class="actions"><button id="draw" type="button">Draw new bytes ↻</button><a href="#native" class="btn outline">Read the code ↓</a></div>
+<p class="note">This tab uses <code>crypto.getRandomValues()</code>. It cannot call RDRAND directly or tell which hardware supplied the browser’s randomness.</p>
+</div>
+<figure id="matrix-demo">
+<svg viewBox="0 0 600 410" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="chip-title chip-desc">
+<title id="chip-title">Bit window</title>
+<desc id="chip-desc">The first eight Web Crypto bytes appear one per row, most significant bit first.</desc>
+<defs>
+<pattern id="dot" width="15" height="15" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1" fill="#252327" opacity=".25"/></pattern>
+<g id="pins" fill="#fff7d8" stroke="#242529" stroke-width="2"><rect x="-133" y="-167" width="9" height="30" rx="3"/><rect x="-115" y="-167" width="9" height="30" rx="3"/><rect x="-97" y="-167" width="9" height="30" rx="3"/><rect x="-79" y="-167" width="9" height="30" rx="3"/><rect x="-61" y="-167" width="9" height="30" rx="3"/><rect x="-43" y="-167" width="9" height="30" rx="3"/><rect x="-25" y="-167" width="9" height="30" rx="3"/><rect x="-7" y="-167" width="9" height="30" rx="3"/><rect x="11" y="-167" width="9" height="30" rx="3"/><rect x="29" y="-167" width="9" height="30" rx="3"/><rect x="47" y="-167" width="9" height="30" rx="3"/><rect x="65" y="-167" width="9" height="30" rx="3"/><rect x="83" y="-167" width="9" height="30" rx="3"/><rect x="101" y="-167" width="9" height="30" rx="3"/><rect x="119" y="-167" width="9" height="30" rx="3"/></g>
+<g id="tracks" stroke="#28273d" stroke-width="2.6" fill="none"><path d="M148 88H76L42 54H0 M148 114H98L64 148H0 M148 142H117L87 172H35 M148 196H0 M148 221H82L46 257H0 M148 248H102L65 285H0 M148 272H126L36 362H0 M148 296H128L87 337V410"/><g fill="#fff8d8"><circle cx="77" cy="88" r="6"/><circle cx="98" cy="114" r="6"/><circle cx="35" cy="172" r="6"/><circle cx="33" cy="196" r="6"/><circle cx="82" cy="221" r="6"/><circle cx="65" cy="285" r="6"/><circle cx="36" cy="362" r="6"/><circle cx="87" cy="360" r="6"/></g></g>
+<filter id="paper"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="2" stitchTiles="stitch"/></filter>
+</defs>
+<rect width="600" height="410" fill="#a1a1fa"/><path fill="#8882ed" d="M0 399L405 0H600V410H0Z"/><rect width="600" height="410" fill="url(#dot)"/>
+<use href="#tracks"/><use href="#tracks" transform="rotate(180 300 205)"/>
+<g transform="translate(300 205)"><use href="#pins"/><use href="#pins" transform="rotate(90)"/><use href="#pins" transform="rotate(180)"/><use href="#pins" transform="rotate(270)"/></g>
+<rect x="161" y="69" width="288" height="292" rx="17" fill="#303049"/>
+<rect x="156" y="59" width="288" height="292" rx="17" fill="#24242e" stroke="#15151a" stroke-width="4"/>
+<rect x="166" y="69" width="268" height="272" rx="11" fill="none" stroke="#747180" stroke-width="1.5"/>
+<circle cx="180" cy="84" r="4.5" fill="#ff8354"/>
+<rect x="194" y="82" width="212" height="212" rx="9" fill="#12131a"/>
+<g id="matrix" fill="#404055"><rect class="bit" x="203" y="91" width="19" height="19" rx="5"/>
+<rect class="bit" x="228" y="91" width="19" height="19" rx="5"/>
+<rect class="bit" x="253" y="91" width="19" height="19" rx="5"/>
+<rect class="bit" x="278" y="91" width="19" height="19" rx="5"/>
+<rect class="bit" x="303" y="91" width="19" height="19" rx="5"/>
+<rect class="bit" x="328" y="91" width="19" height="19" rx="5"/>
+<rect class="bit" x="353" y="91" width="19" height="19" rx="5"/>
+<rect class="bit" x="378" y="91" width="19" height="19" rx="5"/>
+<rect class="bit" x="203" y="116" width="19" height="19" rx="5"/>
+<rect class="bit" x="228" y="116" width="19" height="19" rx="5"/>
+<rect class="bit" x="253" y="116" width="19" height="19" rx="5"/>
+<rect class="bit" x="278" y="116" width="19" height="19" rx="5"/>
+<rect class="bit" x="303" y="116" width="19" height="19" rx="5"/>
+<rect class="bit" x="328" y="116" width="19" height="19" rx="5"/>
+<rect class="bit" x="353" y="116" width="19" height="19" rx="5"/>
+<rect class="bit" x="378" y="116" width="19" height="19" rx="5"/>
+<rect class="bit" x="203" y="141" width="19" height="19" rx="5"/>
+<rect class="bit" x="228" y="141" width="19" height="19" rx="5"/>
+<rect class="bit" x="253" y="141" width="19" height="19" rx="5"/>
+<rect class="bit" x="278" y="141" width="19" height="19" rx="5"/>
+<rect class="bit" x="303" y="141" width="19" height="19" rx="5"/>
+<rect class="bit" x="328" y="141" width="19" height="19" rx="5"/>
+<rect class="bit" x="353" y="141" width="19" height="19" rx="5"/>
+<rect class="bit" x="378" y="141" width="19" height="19" rx="5"/>
+<rect class="bit" x="203" y="166" width="19" height="19" rx="5"/>
+<rect class="bit" x="228" y="166" width="19" height="19" rx="5"/>
+<rect class="bit" x="253" y="166" width="19" height="19" rx="5"/>
+<rect class="bit" x="278" y="166" width="19" height="19" rx="5"/>
+<rect class="bit" x="303" y="166" width="19" height="19" rx="5"/>
+<rect class="bit" x="328" y="166" width="19" height="19" rx="5"/>
+<rect class="bit" x="353" y="166" width="19" height="19" rx="5"/>
+<rect class="bit" x="378" y="166" width="19" height="19" rx="5"/>
+<rect class="bit" x="203" y="191" width="19" height="19" rx="5"/>
+<rect class="bit" x="228" y="191" width="19" height="19" rx="5"/>
+<rect class="bit" x="253" y="191" width="19" height="19" rx="5"/>
+<rect class="bit" x="278" y="191" width="19" height="19" rx="5"/>
+<rect class="bit" x="303" y="191" width="19" height="19" rx="5"/>
+<rect class="bit" x="328" y="191" width="19" height="19" rx="5"/>
+<rect class="bit" x="353" y="191" width="19" height="19" rx="5"/>
+<rect class="bit" x="378" y="191" width="19" height="19" rx="5"/>
+<rect class="bit" x="203" y="216" width="19" height="19" rx="5"/>
+<rect class="bit" x="228" y="216" width="19" height="19" rx="5"/>
+<rect class="bit" x="253" y="216" width="19" height="19" rx="5"/>
+<rect class="bit" x="278" y="216" width="19" height="19" rx="5"/>
+<rect class="bit" x="303" y="216" width="19" height="19" rx="5"/>
+<rect class="bit" x="328" y="216" width="19" height="19" rx="5"/>
+<rect class="bit" x="353" y="216" width="19" height="19" rx="5"/>
+<rect class="bit" x="378" y="216" width="19" height="19" rx="5"/>
+<rect class="bit" x="203" y="241" width="19" height="19" rx="5"/>
+<rect class="bit" x="228" y="241" width="19" height="19" rx="5"/>
+<rect class="bit" x="253" y="241" width="19" height="19" rx="5"/>
+<rect class="bit" x="278" y="241" width="19" height="19" rx="5"/>
+<rect class="bit" x="303" y="241" width="19" height="19" rx="5"/>
+<rect class="bit" x="328" y="241" width="19" height="19" rx="5"/>
+<rect class="bit" x="353" y="241" width="19" height="19" rx="5"/>
+<rect class="bit" x="378" y="241" width="19" height="19" rx="5"/>
+<rect class="bit" x="203" y="266" width="19" height="19" rx="5"/>
+<rect class="bit" x="228" y="266" width="19" height="19" rx="5"/>
+<rect class="bit" x="253" y="266" width="19" height="19" rx="5"/>
+<rect class="bit" x="278" y="266" width="19" height="19" rx="5"/>
+<rect class="bit" x="303" y="266" width="19" height="19" rx="5"/>
+<rect class="bit" x="328" y="266" width="19" height="19" rx="5"/>
+<rect class="bit" x="353" y="266" width="19" height="19" rx="5"/>
+<rect class="bit" x="378" y="266" width="19" height="19" rx="5"/></g>
+<text id="chipValue" x="300" y="324" text-anchor="middle" font-size="19" font-weight="bold" font-family="monospace" fill="#f6f4dd">WEB CRYPTO</text>
+<rect width="600" height="410" filter="url(#paper)" opacity=".14" style="mix-blend-mode:multiply"/>
+</svg>
+<figcaption>
+<div class="choose" role="group" aria-label="Illustrated register state">
+<button type="button" data-mode="64" aria-pressed="true">64 bits</button>
+<button type="button" data-mode="32" aria-pressed="false">32 bits</button>
+<button type="button" data-mode="16" aria-pressed="false">16 bits</button>
+<button type="button" data-mode="0" aria-pressed="false">No value</button>
+</div>
+<div class="row legend"><span><i></i> 1</span><span><i></i> 0</span><span><i></i> Unused</span><b>Web Crypto sample</b></div>
+<p class="note" id="description" role="status">Each row represents one byte. Enable JavaScript to draw a sample.</p>
+</figcaption></figure>
+</section>
+<section class="journal" id="native"><h2>From silicon<br>to Go</h2>
+<div>
+<article><small>01 / Check support</small><h3>Ask the processor first</h3>
+<p>On compatible x86 processors, native code can check for RDRAND support using CPUID. In Intel’s design, a physical noise source supplies entropy to seed a deterministic generator. RDRAND reads its output. The destination register selects the width of the draw, either 16, 32 or 64 bits.</p>
+<a href="https://www.intel.com/content/www/us/en/developer/articles/guide/intel-digital-random-number-generator-drng-software-implementation-guide.html">Intel’s generator guide ↗</a>
+<a href="https://developer.mozilla.org/en-US/docs/Web/API/Crypto/getRandomValues">Web Crypto reference ↗</a></article>
+<article><small>02 / Check the result</small><h3>Zero can be a valid draw</h3>
+<p>The carry flag distinguishes a successful read from a temporarily unavailable result. A value of zero is usable when carry is set. With carry clear, the caller must disregard the register. Try <a class="inline" href="#matrix-demo" id="unavailable">No value</a> above to see that state.</p>
+<div class="flags"><div><code>CF = 1</code><strong>Use the value</strong></div><div><code>CF = 0</code><strong>Retry or report failure</strong></div></div>
+</article>
+<article><small>03 / Read the implementation</small><h3>A 64-bit return type can hold a 32-bit draw</h3>
+<p>The Go package declares <code>Uint()</code>, <code>UintN(n)</code> and <code>Float32()</code>. Each returns a value and a success flag. In the linked revision, <code>Uint()</code> emits <code>0F C7 F0</code>. That selects EAX, a 32-bit register. Storing it in a <code>uint64</code> leaves the upper half zero. The 32-bit view above illustrates this with the same four low bytes.</p>
+<a href="https://github.com/fantuz/rdrand/blob/81099de2ff1f637bcf3814bd798c2484ff60c107/rdrand.go">Go declarations ↗</a>
+<a href="https://github.com/fantuz/rdrand/blob/81099de2ff1f637bcf3814bd798c2484ff60c107/rdrand_amd64.s">AMD64 implementation ↗</a>
+</article>
+</div></section>
+<section class="lab" id="bounds">
+<div class="intro"><h2>Can a byte roll a fair die?</h2>
+<p>A uniform byte has 256 possible values. Taking its remainder after division by six gives some faces an extra chance. Change the number of faces and compare the exact counts.</p></div>
+<div class="panel">
+<div class="tools">
+<div class="row"><label for="sides">Number of faces</label><output id="count" for="sides">6</output></div>
+<input type="range" min="2" max="16" step="1" value="6" id="sides">
+<div class="choose" role="group" aria-label="Range mapping">
+<button type="button" data-method="mod" aria-pressed="true">Remainder</button><button type="button" data-method="reject" aria-pressed="false">Reject excess</button>
+</div>
+<p id="lesson" aria-live="polite"></p>
+</div>
+<div>
+<div class="row"><b>Inputs per face</b><span class="label" id="used">256 inputs</span></div>
+<div id="bars" aria-label="Input counts for each face"></div>
+</div>
+</div>
+<p class="note">This example counts every possible one-byte input once. The fork’s <code>UintN(n)</code> uses a remainder on a wider input. Checking whether the remainder exceeds <code>n − 1</code> can never reject an excess input for positive <code>n</code>.</p>
+</section>
+<section class="end"><h2>Take the sample further</h2>
+<div><p>Save the current 4 KiB Web Crypto sample. Its first eight bytes feed the display. Open the Entropy Service lab, choose <strong>File</strong> and inspect the same bytes as a map, histogram or bit plane. Those views describe a sample. They cannot certify its unpredictability.</p>
+<div class="actions"><button id="save" type="button">Save 4 KiB sample ↓</button><a class="btn outline" href="https://fantuz.github.io/entropy-service/">Open Entropy Service →</a></div>
+<p class="note credit">The <a href="https://github.com/fantuz/entropy-service/blob/main/cmd/entropy-server/internal/rdrand/rdrand_amd64.s">native Entropy Service implementation</a> checks CPU support and uses a separate 64-bit read with bounded retries.</p>
+<p class="note credit">The fantuz fork builds on <a href="https://github.com/alasdairforsythe/rdrand">Alasdair’s Go package</a>, released under the <a href="https://github.com/fantuz/rdrand/blob/main/LICENSE">MIT license</a>.</p>
+</div></section>
+</main>
+<footer><a href="https://fantuz.github.io/">← Browser Studio</a><a href="https://github.com/fantuz/rdrand">fantuz / rdrand ↗</a></footer>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const bits = Array.from(document.querySelectorAll(".bit"));
+let sample, width = 64, reject = false;
+function pressed(key, value) {
+  document.querySelectorAll("[data-" + key + "]").forEach(button =>
+    button.setAttribute("aria-pressed",String(button.dataset[key] === value)));
+}
+function display() {
+  if (!sample) return;
+  pressed("mode",String(width));
+  const view = sample.slice(0,8);
+  view.fill(0,0,(64-width)/8);
+  const hex = Array.from(view, v => v.toString(16).toUpperCase().padStart(2,"0")).join("");
+  const ones = bits.reduce((sum,rect,index) => {
+    const active = index >= 64-width;
+    const one = (view[index>>3] >> (7-index%8)) & 1;
+    rect.setAttribute("fill", active ? (one ? "#d7fd75" : "#48475c") : "#171823");
+    rect.setAttribute("stroke", active ? "none" : "#9790b5");
+    return sum+one;
+  },0);
+  const displayed = width===16 ? hex.slice(-4) : hex;
+  $("chipValue").textContent = width ? "0x"+displayed : "CF = 0";
+  const detail = width===64 ? "Each row shows one byte, highest bit first." :
+    width===32 ? "The upper half is zeroed. The low four bytes stay the same." :
+    "Only the low two bytes are shown. Outlined bits sit outside the 16-bit register.";
+  const status = width ? ones+" of "+width+" bits set. "+detail :
+    "Simulated read failure. Carry is clear, so the register has no usable value. Your browser sample is unchanged.";
+  $("description").textContent = status;
+  $("chip-desc").textContent = status + (width ? " Hexadecimal value "+displayed+"." : "");
+  $("draw").textContent = width ? "Draw new bytes ↻" : "Draw 64 bits ↻";
+}
+function draw() {
+  try {
+    sample = crypto.getRandomValues(new Uint8Array(4096));
+    if (!width) width = 64;
+    display();
+  } catch {
+    $("chipValue").textContent = "UNAVAILABLE";
+    $("description").textContent = "Web Crypto is unavailable here. Try the byte experiment below.";
+    for(const el of document.querySelectorAll("#draw, #save, [data-mode]")) el.disabled = true;
+  }
+}
+$("draw").addEventListener("click",draw);
+document.querySelectorAll("[data-mode]").forEach(el=>el.addEventListener("click",()=>{
+  width=Number(el.dataset.mode);display();
+}));
+$("unavailable").addEventListener("click",()=>{width=0;display();});
+$("save").addEventListener("click",()=>{
+  if(!sample)return;
+  const link=document.createElement("a");
+  link.href=URL.createObjectURL(new Blob([sample],{type:"application/octet-stream"}));
+  link.download="web-crypto-4096.bin";
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+});
+function plot() {
+  const n=Number($("sides").value), excess=256%n, limit=reject?256-excess:256;
+  const counts=new Uint16Array(n);
+  for(let i=0;i<limit;i++)counts[i%n]++;
+  pressed("method",reject?"reject":"mod");
+  $("count").textContent=n;
+  $("used").textContent=limit+" inputs used";
+  const perFace=Math.floor(256/n);
+  $("lesson").textContent=!excess ? "Each face has exactly "+perFace+" inputs. Both methods agree." :
+    reject ? "Discard bytes from "+limit+" to 255 and draw again. Each face now has "+perFace+" possible inputs." :
+    (excess===1 ? "Face 1 gets one extra input." : "The first "+excess+" faces get one extra input each.")+" Try rejecting the excess.";
+  $("bars").replaceChildren();
+  counts.forEach((count,index)=>{
+    const col=document.createElement("div");
+    col.className="bar"+(count>perFace?" extra":"");
+    col.setAttribute("aria-label","Face "+(index+1)+", "+count+" inputs");
+    const bar=document.createElement("i"), label=document.createElement("span");
+    bar.style.height=(129*count/Math.ceil(256/n))+"px";
+    label.textContent=index+1;
+    col.append(String(count),bar,label);
+    $("bars").append(col);
+  });
+}
+$("sides").addEventListener("input",plot);
+document.querySelectorAll("[data-method]").forEach(el=>el.addEventListener("click",()=>{
+  reject=el.dataset.method==="reject";plot();
+}));
+draw();
+plot();
+</script>
+</body>
+</html>
